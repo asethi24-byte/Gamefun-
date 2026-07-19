@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Game Fun</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #FFFDF7;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 30px 16px;
+  }
+  h1 { font-size: 28px; font-weight: 900; color: #3A0CA3; margin: 0; text-align: center; }
+  .subtitle { color: #9D4EDD; font-size: 14px; margin-top: 4px; text-align: center; }
+  .home { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 100%; max-width: 420px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+  .tile {
+    border: none; border-radius: 24px; padding: 22px 10px; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    cursor: pointer; transition: transform 0.1s ease;
+  }
+  .tile:active { transform: scale(0.95); }
+  .tile .icon { font-size: 30px; }
+  .tile .label { font-weight: 800; font-size: 17px; }
+  .tile .sub { font-size: 11px; opacity: 0.9; }
+
+  .screen { display: none; flex-direction: column; align-items: center; gap: 20px; width: 100%; max-width: 420px; }
+  .screen.active { display: flex; }
+  .back-btn {
+    align-self: flex-start; background: none; border: none; color: #3A0CA3; font-weight: 800;
+    font-size: 15px; display: flex; align-items: center; gap: 4px; cursor: pointer; padding: 0;
+  }
+  .btn {
+    border: none; border-radius: 999px; padding: 12px 24px; font-weight: 800; color: white;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15); cursor: pointer; font-size: 15px;
+  }
+  .btn:active { transform: scale(0.95); }
+
+  /* Music */
+  .keys { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .key {
+    width: 52px; height: 90px; border-radius: 16px; border: none; color: white; font-weight: 900;
+    font-size: 18px; box-shadow: 0 3px 8px rgba(0,0,0,0.15); cursor: pointer; transition: transform 0.1s;
+  }
+  .key:active { transform: scale(0.9) translateY(3px); }
+
+  /* Trivia */
+  .question { font-size: 20px; font-weight: 800; color: #3A0CA3; text-align: center; }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .option {
+    padding: 16px 8px; border-radius: 18px; border: none; font-weight: 800; cursor: pointer;
+    background: #EAF7FD; color: #3A0CA3; font-size: 15px;
+  }
+
+  /* Learn */
+  .flashcard {
+    width: 280px; height: 220px; border-radius: 26px; background: #43D19E; display: flex;
+    align-items: center; justify-content: center; padding: 24px; text-align: center; cursor: pointer;
+    color: white; font-weight: 700; font-size: 17px; box-shadow: 0 6px 14px rgba(0,0,0,0.15);
+  }
+
+  /* Gift */
+  .gift-box { width: 150px; height: 150px; border-radius: 26px; background: #FFC93C; display: flex;
+    align-items: center; justify-content: center; font-size: 60px; box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    cursor: pointer; border: none; }
+  .gift-box:active { transform: scale(0.95); }
+  .gift-reveal { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .gift-emoji { font-size: 64px; }
+  .gift-msg { font-size: 19px; font-weight: 800; color: #3A0CA3; text-align: center; }
+
+  /* Games */
+  .game-hud { display: flex; justify-content: space-between; width: 100%; max-width: 340px; font-weight: 800; color: #3A0CA3; }
+  .game-box { position: relative; width: 100%; max-width: 340px; height: 380px; border-radius: 26px;
+    background: #F3E8FF; overflow: hidden; box-shadow: inset 0 0 10px rgba(0,0,0,0.06); }
+  .falling-star { position: absolute; font-size: 32px; background: none; border: none; cursor: pointer; }
+  @keyframes fall { from { top: -10%; } to { top: 105%; } }
+
+  /* Games submenu */
+  .game-tile {
+    border: none; border-radius: 20px; padding: 18px 8px; display: flex; flex-direction: column;
+    align-items: center; gap: 6px; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    cursor: pointer;
+  }
+  .game-tile:active { transform: scale(0.95); }
+  .game-tile .icon { font-size: 26px; }
+  .game-tile .label { font-weight: 800; font-size: 15px; }
+
+  /* Tic Tac Toe */
+  .ttt-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 240px; }
+  .ttt-cell {
+    aspect-ratio: 1; border-radius: 16px; background: #EAF7FD; border: none; font-size: 40px;
+    font-weight: 900; color: #3A0CA3; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .ttt-status { font-weight: 800; color: #3A0CA3; font-size: 16px; text-align: center; }
+
+  /* Memory match */
+  .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 280px; }
+  .memory-card {
+    aspect-ratio: 1; border-radius: 14px; background: #9D4EDD; border: none; font-size: 26px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .memory-card.flipped { background: #F3E8FF; }
+  .memory-card.matched { background: #43D19E; }
+
+  /* Snake */
+  #snakeCanvas { border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); background: #1B1033; touch-action: none; }
+  .snake-controls { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 6px; }
+  .snake-btn { border: none; border-radius: 12px; background: #9D4EDD; color: white; font-size: 20px; cursor: pointer; }
+  .snake-btn:active { transform: scale(0.9); }
+
+  /* Color by Number */
+  .cbn-grid { display: grid; grid-template-columns: repeat(9, 26px); gap: 2px; background: #ddd; padding: 4px; border-radius: 12px; }
+  .cbn-cell { width: 26px; height: 26px; border: none; font-size: 11px; font-weight: 800; color: #555; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #F2F2F2; }
+  .cbn-cell.bg { background: transparent; cursor: default; }
+  .cbn-swatches { display: flex; gap: 10px; }
+  .cbn-swatch { width: 40px; height: 40px; border-radius: 12px; border: none; font-weight: 900; color: white; font-size: 16px; cursor: pointer; }
+  .cbn-swatch.selected { outline: 3px solid #3A0CA3; outline-offset: 2px; }
+
+  /* Runner Rush */
+  #runnerCanvas { border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); background: #2B1B4D; touch-action: none; }
+  .runner-controls { display: flex; gap: 40px; }
+
+  /* Math Dash */
+  .math-problem { font-size: 34px; font-weight: 900; color: #3A0CA3; text-align: center; }
+  .math-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 280px; }
+
+  /* Word Builder */
+  .wb-hint { font-size: 14px; color: #9D4EDD; font-weight: 700; text-align: center; }
+  .wb-scrambled { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #3A0CA3; }
+  .wb-input {
+    padding: 12px 16px; border-radius: 14px; border: 2px solid #4CC9F0; font-size: 18px;
+    text-align: center; width: 220px; font-weight: 700; color: #3A0CA3;
+  }
+  .wb-input:focus { outline: none; border-color: #3A0CA3; }
+
+  /* Design */
+  #canvas { width: 100%; max-width: 340px; height: 280px; border-radius: 24px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); touch-action: none; background: white; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .swatch { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; }
+  .size-row { display: flex; align-items: center; gap: 10px; color: #3A0CA3; font-weight: 800; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<div id="home" class="home">
+  <div>
+    <h1>Game Fun</h1>
+    <p class="subtitle">pick something fun below</p>
+  </div>
+  <div class="grid">
+    <button class="tile" style="background:#FF5D8F" onclick="showScreen('music')">
+      <span class="icon">🎵</span><span class="label">Music</span><span class="sub">play some tunes</span>
+    </button>
+    <button class="tile" style="background:#9D4EDD" onclick="showScreen('games')">
+      <span class="icon">🎮</span><span class="label">Games</span><span class="sub">catch the stars</span>
+    </button>
+    <button class="tile" style="background:#FF8A3D" onclick="showScreen('design')">
+      <span class="icon">🎨</span><span class="label">Design</span><span class="sub">spray paint</span>
+    </button>
+    <button class="tile" style="background:#4CC9F0" onclick="showScreen('trivia')">
+      <span class="icon">🧠</span><span class="label">Trivia</span><span class="sub">test your brain</span>
+    </button>
+    <button class="tile" style="background:#43D19E" onclick="showScreen('learn')">
+      <span class="icon">✨</span><span class="label">Learn Stuff</span><span class="sub">cool facts</span>
+    </button>
+    <button class="tile" style="background:#FFC93C" onclick="showScreen('gift')">
+      <span class="icon">🎁</span><span class="label">Surprise</span><span class="sub">tap for a gift</span>
+    </button>
+  </div>
+</div>
+
+<!-- MUSIC -->
+<div id="music" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <p style="color:#3A0CA3; font-weight:700; text-align:center;">Tap the keys to make music, or hit play for a little tune!</p>
+  <button class="btn" style="background:#3A0CA3" onclick="playSong()">▶ Play a song</button>
+  <div class="keys" id="keys"></div>
+</div>
+
+<!-- GAMES -->
+<div id="games" class="screen">
+  <button class="back-btn" onclick="gamesBack()">← Back</button>
+
+  <div id="gamesMenu" class="grid" style="display:grid;">
+    <button class="game-tile" style="background:#9D4EDD" onclick="selectGame('catch')">
+      <span class="icon">⭐</span><span class="label">Catch the Stars</span>
+    </button>
+    <button class="game-tile" style="background:#FF5D8F" onclick="selectGame('ttt')">
+      <span class="icon">❌</span><span class="label">Tic Tac Toe</span>
+    </button>
+    <button class="game-tile" style="background:#4CC9F0" onclick="selectGame('memory')">
+      <span class="icon">🧩</span><span class="label">Memory Match</span>
+    </button>
+    <button class="game-tile" style="background:#43D19E" onclick="selectGame('snake')">
+      <span class="icon">🐍</span><span class="label">Snake</span>
+    </button>
+    <button class="game-tile" style="background:#FFC93C" onclick="selectGame('cbn')">
+      <span class="icon">🖍️</span><span class="label">Color by Number</span>
+    </button>
+    <button class="game-tile" style="background:#FF8A3D" onclick="selectGame('runner')">
+      <span class="icon">🏃</span><span class="label">Runner Rush</span>
+    </button>
+    <button class="game-tile" style="background:#3A0CA3" onclick="selectGame('math')">
+      <span class="icon">➕</span><span class="label">Math Dash</span>
+    </button>
+    <button class="game-tile" style="background:#FF5D8F" onclick="selectGame('word')">
+      <span class="icon">🔤</span><span class="label">Word Builder</span>
+    </button>
+  </div>
+
+  <!-- Catch the Stars -->
+  <div id="gameCatch" style="display:none; flex-direction:column; align-items:center; gap:16px; width:100%;">
+    <div id="gameIntro" style="display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center;">
+      <p style="font-size:56px; margin:0;">⭐</p>
+      <p style="font-weight:800; color:#3A0CA3;">Catch as many falling stars as you can in 30 seconds!</p>
+      <button class="btn" style="background:#9D4EDD" onclick="startGame()">Start game</button>
+    </div>
+    <div id="gamePlay" style="display:none; flex-direction:column; align-items:center; gap:12px; width:100%;">
+      <div class="game-hud"><span id="gameScore">Score: 0</span><span id="gameTime">Time: 30s</span></div>
+      <div class="game-box" id="gameBox"></div>
+    </div>
+    <div id="gameOver" style="display:none; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+      <p style="font-weight:900; font-size:22px; color:#3A0CA3;" id="finalScore"></p>
+      <button class="btn" style="background:#9D4EDD" onclick="startGame()">Play again</button>
+    </div>
+  </div>
+
+  <!-- Tic Tac Toe -->
+  <div id="gameTTT" style="display:none; flex-direction:column; align-items:center; gap:16px;">
+    <p class="ttt-status" id="tttStatus">Player X's turn</p>
+    <div class="ttt-board" id="tttBoard"></div>
+    <button class="btn" style="background:#FF5D8F" onclick="startTTT()">Restart</button>
+  </div>
+
+  <!-- Memory Match -->
+  <div id="gameMemory" style="display:none; flex-direction:column; align-items:center; gap:16px;">
+    <p class="ttt-status" id="memoryStatus">Find all the pairs!</p>
+    <div class="memory-grid" id="memoryGrid"></div>
+    <button class="btn" style="background:#4CC9F0" onclick="startMemory()">Restart</button>
+  </div>
+
+  <!-- Snake -->
+  <div id="gameSnake" style="display:none; flex-direction:column; align-items:center; gap:12px;">
+    <p class="ttt-status" id="snakeStatus">Score: 0</p>
+    <canvas id="snakeCanvas" width="240" height="240"></canvas>
+    <div class="snake-controls">
+      <span></span><button class="snake-btn" onclick="setSnakeDir(0,-1)">↑</button><span></span>
+      <button class="snake-btn" onclick="setSnakeDir(-1,0)">←</button>
+      <button class="snake-btn" onclick="setSnakeDir(0,1)">↓</button>
+      <button class="snake-btn" onclick="setSnakeDir(1,0)">→</button>
+    </div>
+    <button class="btn" style="background:#43D19E" onclick="startSnake()">Restart</button>
+  </div>
+
+  <!-- Color by Number -->
+  <div id="gameCBN" style="display:none; flex-direction:column; align-items:center; gap:14px;">
+    <p class="ttt-status" id="cbnStatus">Pick a color, then tap matching numbers!</p>
+    <div class="cbn-swatches" id="cbnSwatches"></div>
+    <div class="cbn-grid" id="cbnGrid"></div>
+    <button class="btn" style="background:#FFC93C" onclick="startCBN()">Restart</button>
+  </div>
+
+  <!-- Runner Rush -->
+  <div id="gameRunner" style="display:none; flex-direction:column; align-items:center; gap:12px;">
+    <p class="ttt-status" id="runnerStatus">Score: 0</p>
+    <canvas id="runnerCanvas" width="240" height="320"></canvas>
+    <div class="runner-controls">
+      <button class="snake-btn" style="width:60px; height:48px;" onclick="moveRunner(-1)">←</button>
+      <button class="snake-btn" style="width:60px; height:48px;" onclick="moveRunner(1)">→</button>
+    </div>
+    <button class="btn" style="background:#FF8A3D" onclick="startRunner()">Restart</button>
+  </div>
+
+  <!-- Math Dash -->
+  <div id="gameMath" style="display:none; flex-direction:column; align-items:center; gap:16px; width:100%;">
+    <div id="mathIntro" style="display:flex; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+      <p style="font-size:48px; margin:0;">➕</p>
+      <p style="font-weight:800; color:#3A0CA3;">Solve as many math problems as you can in 30 seconds!</p>
+      <button class="btn" style="background:#3A0CA3" onclick="startMath()">Start</button>
+    </div>
+    <div id="mathPlay" style="display:none; flex-direction:column; align-items:center; gap:16px; width:100%;">
+      <div class="game-hud" style="max-width:280px;"><span id="mathScore">Score: 0</span><span id="mathTime">Time: 30s</span></div>
+      <p class="math-problem" id="mathProblem"></p>
+      <div class="math-options" id="mathOptions"></div>
+    </div>
+    <div id="mathOver" style="display:none; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+      <p style="font-weight:900; font-size:22px; color:#3A0CA3;" id="mathFinal"></p>
+      <button class="btn" style="background:#3A0CA3" onclick="startMath()">Play again</button>
+    </div>
+  </div>
+
+  <!-- Word Builder -->
+  <div id="gameWord" style="display:none; flex-direction:column; align-items:center; gap:14px; width:100%;">
+    <p class="ttt-status" id="wordProgress"></p>
+    <p class="wb-hint" id="wordHint"></p>
+    <p class="wb-scrambled" id="wordScrambled"></p>
+    <input type="text" class="wb-input" id="wordInput" placeholder="type your answer" autocomplete="off" autocapitalize="off" />
+    <button class="btn" style="background:#FF5D8F" onclick="checkWord()">Check</button>
+    <p id="wordFeedback" style="font-weight:800; color:#43D19E; min-height:20px;"></p>
+  </div>
+</div>
+
+<!-- DESIGN -->
+<div id="design" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <p style="color:#3A0CA3; font-weight:700; text-align:center;">Spray paint anything you want — or paint a whole phone any color!</p>
+  <div style="display:flex; gap:10px;">
+    <button class="btn" id="modeCanvasBtn" style="background:#3A0CA3" onclick="setDesignMode('canvas')">Free canvas</button>
+    <button class="btn" id="modePhoneBtn" style="background:#CCCCCC; color:#3A0CA3;" onclick="setDesignMode('phone')">Paint a phone</button>
+  </div>
+  <canvas id="canvas"></canvas>
+  <div class="swatches" id="swatches"></div>
+  <div class="size-row">
+    <span>Spray size</span>
+    <input type="range" min="2" max="20" value="6" id="sizeSlider" />
+  </div>
+  <button class="btn" style="background:#FF8A3D" onclick="clearCanvas()">🧹 Clear</button>
+</div>
+
+<!-- TRIVIA -->
+<div id="trivia" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div id="triviaPlay" style="display:flex; flex-direction:column; align-items:center; gap:18px; width:100%;">
+    <p style="color:#4CC9F0; font-weight:800; font-size:13px;" id="triviaProgress"></p>
+    <p class="question" id="triviaQuestion"></p>
+    <div class="options" id="triviaOptions"></div>
+  </div>
+  <div id="triviaDone" style="display:none; flex-direction:column; align-items:center; gap:14px; text-align:center;">
+    <p style="font-size:44px; margin:0;">⭐</p>
+    <p style="font-weight:900; font-size:20px; color:#3A0CA3;" id="triviaFinal"></p>
+    <button class="btn" style="background:#4CC9F0" onclick="startTrivia()">Play again</button>
+  </div>
+</div>
+
+<!-- LEARN -->
+<div id="learn" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div class="flashcard" id="flashcard" onclick="flipCard()">Tap to flip! 🧠</div>
+  <button class="btn" style="background:#3A0CA3" onclick="nextFact()">Next fact</button>
+</div>
+
+<!-- GIFT -->
+<div id="gift" class="screen">
+  <button class="back-btn" onclick="goHome()">← Back</button>
+  <div id="giftClosed" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+    <button class="gift-box" onclick="openGift()">🎁</button>
+    <p style="color:#3A0CA3; font-weight:800;">Tap to open!</p>
+  </div>
+  <div id="giftOpen" class="gift-reveal" style="display:none;">
+    <div class="gift-emoji" id="giftEmoji"></div>
+    <p class="gift-msg" id="giftMsg"></p>
+    <button class="btn" style="background:#FF5D8F" onclick="openGift()">Open another</button>
+  </div>
+</div>
+
+<script>
+/* ---------- navigation ---------- */
+function showScreen(id) {
+  document.getElementById('home').style.display = 'none';
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'games') { currentGameView = 'menu'; showGamesMenu(); }
+  if (id === 'trivia' && !triviaStarted) startTrivia();
+  if (id === 'learn' && !learnStarted) { learnStarted = true; showFact(); }
+  if (id === 'design' && !designReady) setupCanvas();
+  if (id === 'music' && !musicReady) setupKeys();
+}
+function gamesBack() {
+  if (currentGameView === 'menu') { goHome(); }
+  else { showGamesMenu(); }
+}
+let currentGameView = 'menu';
+function showGamesMenu() {
+  currentGameView = 'menu';
+  ['gamesMenu'].forEach(id => document.getElementById(id).style.display = 'grid');
+  ['gameCatch','gameTTT','gameMemory','gameSnake'].forEach(id => document.getElementById(id).style.display = 'none');
+  stopAllGames();
+}
+function selectGame(id) {
+  currentGameView = id;
+  document.getElementById('gamesMenu').style.display = 'none';
+  const map = { catch: 'gameCatch', ttt: 'gameTTT', memory: 'gameMemory', snake: 'gameSnake', cbn: 'gameCBN', runner: 'gameRunner', math: 'gameMath', word: 'gameWord' };
+  Object.values(map).forEach(divId => document.getElementById(divId).style.display = 'none');
+  document.getElementById(map[id]).style.display = 'flex';
+  if (id === 'catch') {
+    document.getElementById('gameIntro').style.display = 'flex';
+    document.getElementById('gamePlay').style.display = 'none';
+    document.getElementById('gameOver').style.display = 'none';
+  }
+  if (id === 'ttt') startTTT();
+  if (id === 'memory') startMemory();
+  if (id === 'snake') startSnake();
+  if (id === 'cbn') startCBN();
+  if (id === 'runner') startRunner();
+  if (id === 'math') {
+    document.getElementById('mathIntro').style.display = 'flex';
+    document.getElementById('mathPlay').style.display = 'none';
+    document.getElementById('mathOver').style.display = 'none';
+  }
+  if (id === 'word') startWord();
+}
+function stopAllGames() {
+  gameRunning = false;
+  clearInterval(spawnTimer); clearInterval(tickTimer);
+  clearInterval(snakeTimer);
+  clearInterval(runnerTimer);
+  clearInterval(mathTimer);
+}
+function goHome() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('home').style.display = 'flex';
+}
+
+/* ---------- music ---------- */
+let musicReady = false;
+const NOTES = [
+  { key: 'C', freq: 261.63, color: '#FF5D8F' },
+  { key: 'D', freq: 293.66, color: '#FF8FA3' },
+  { key: 'E', freq: 329.63, color: '#4CC9F0' },
+  { key: 'F', freq: 349.23, color: '#43D19E' },
+  { key: 'G', freq: 392.00, color: '#FFC93C' },
+  { key: 'A', freq: 440.00, color: '#9D4EDD' },
+  { key: 'B', freq: 493.88, color: '#FF6B6B' },
+];
+let audioCtx;
+function playNote(freq) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+}
+function setupKeys() {
+  musicReady = true;
+  const container = document.getElementById('keys');
+  NOTES.forEach((n, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'key';
+    btn.style.background = n.color;
+    btn.textContent = n.key;
+    btn.onclick = () => playNote(n.freq);
+    container.appendChild(btn);
+  });
+}
+function playSong() {
+  const song = [0,2,4,2,0,2,4,2,4,5,4,2,0];
+  song.forEach((idx, i) => setTimeout(() => playNote(NOTES[idx].freq), i * 300));
+}
+
+/* ---------- trivia ---------- */
+const TRIVIA = [
+  { q: "Which animal can sleep for up to 3 years?", options: ["Snail","Dog","Cat","Bird"], a: 0 },
+  { q: "How many legs does a spider have?", options: ["6","8","10","4"], a: 1 },
+  { q: "What planet is known as the Red Planet?", options: ["Venus","Jupiter","Mars","Saturn"], a: 2 },
+  { q: "What's the biggest ocean on Earth?", options: ["Atlantic","Indian","Arctic","Pacific"], a: 3 },
+  { q: "How many colors are in a rainbow?", options: ["5","6","7","8"], a: 2 },
+];
+let triviaStarted = false, tIdx = 0, tScore = 0, tLocked = false;
+function startTrivia() {
+  triviaStarted = true; tIdx = 0; tScore = 0; tLocked = false;
+  document.getElementById('triviaPlay').style.display = 'flex';
+  document.getElementById('triviaDone').style.display = 'none';
+  renderTrivia();
+}
+function renderTrivia() {
+  const q = TRIVIA[tIdx];
+  document.getElementById('triviaProgress').textContent = `Question ${tIdx+1} of ${TRIVIA.length}`;
+  document.getElementById('triviaQuestion').textContent = q.q;
+  const opts = document.getElementById('triviaOptions');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => pickTrivia(i, btn);
+    opts.appendChild(btn);
+  });
+}
+function pickTrivia(i, btn) {
+  if (tLocked) return;
+  tLocked = true;
+  const q = TRIVIA[tIdx];
+  const allBtns = document.querySelectorAll('#triviaOptions .option');
+  if (i === q.a) tScore++;
+  allBtns.forEach((b, idx) => {
+    if (idx === q.a) { b.style.background = '#43D19E'; b.style.color = 'white'; }
+    else if (idx === i) { b.style.background = '#FF5D8F'; b.style.color = 'white'; }
+  });
+  setTimeout(() => {
+    tLocked = false;
+    if (tIdx + 1 < TRIVIA.length) { tIdx++; renderTrivia(); }
+    else {
+      document.getElementById('triviaPlay').style.display = 'none';
+      document.getElementById('triviaDone').style.display = 'flex';
+      document.getElementById('triviaFinal').textContent = `You scored ${tScore} out of ${TRIVIA.length}!`;
+    }
+  }, 800);
+}
+
+/* ---------- learn ---------- */
+const FACTS = [
+  "Honey never spoils. Archaeologists have found 3,000-year-old honey that's still good to eat!",
+  "Octopuses have three hearts and blue blood.",
+  "A group of flamingos is called a 'flamboyance.'",
+  "Bananas are berries, but strawberries aren't!",
+  "Sharks existed before trees did.",
+  "Your nose can remember 50,000 different scents.",
+];
+let learnStarted = false, factIdx = 0, flipped = false;
+function showFact() {
+  const card = document.getElementById('flashcard');
+  card.textContent = 'Tap to flip! 🧠';
+  flipped = false;
+}
+function flipCard() {
+  const card = document.getElementById('flashcard');
+  flipped = !flipped;
+  card.textContent = flipped ? FACTS[factIdx] : 'Tap to flip! 🧠';
+}
+function nextFact() {
+  factIdx = (factIdx + 1) % FACTS.length;
+  flipped = false;
+  document.getElementById('flashcard').textContent = 'Tap to flip! 🧠';
+}
+
+/* ---------- gift ---------- */
+const GIFTS = [
+  { emoji: '🌟', msg: "You're a superstar today!" },
+  { emoji: '🎈', msg: "Here's a balloon full of good vibes!" },
+  { emoji: '🍕', msg: "Imaginary pizza, but real happiness!" },
+  { emoji: '🦄', msg: "A unicorn just winked at you!" },
+  { emoji: '🎨', msg: "A splash of creativity, just for you!" },
+  { emoji: '🍀', msg: "A little luck to keep in your pocket!" },
+];
+function openGift() {
+  const g = GIFTS[Math.floor(Math.random() * GIFTS.length)];
+  document.getElementById('giftEmoji').textContent = g.emoji;
+  document.getElementById('giftMsg').textContent = g.msg;
+  document.getElementById('giftClosed').style.display = 'none';
+  document.getElementById('giftOpen').style.display = 'flex';
+}
+// reset gift screen when leaving
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.back-btn') && document.getElementById('gift').classList.contains('active')) {
+    document.getElementById('giftClosed').style.display = 'flex';
+    document.getElementById('giftOpen').style.display = 'none';
+  }
+});
+
+/* ---------- games ---------- */
+let gameRunning = false, gameScore = 0, gameTime = 30, spawnTimer, tickTimer, starId = 0;
+const EMOJIS = ['⭐','🌟','✨','💫'];
+function startGame() {
+  gameRunning = true; gameScore = 0; gameTime = 30;
+  document.getElementById('gameIntro').style.display = 'none';
+  document.getElementById('gameOver').style.display = 'none';
+  document.getElementById('gamePlay').style.display = 'flex';
+  document.getElementById('gameScore').textContent = 'Score: 0';
+  document.getElementById('gameTime').textContent = 'Time: 30s';
+  document.getElementById('gameBox').innerHTML = '';
+  clearInterval(spawnTimer); clearInterval(tickTimer);
+  spawnTimer = setInterval(spawnStar, 550);
+  tickTimer = setInterval(() => {
+    gameTime--;
+    document.getElementById('gameTime').textContent = `Time: ${gameTime}s`;
+    if (gameTime <= 0) endGame();
+  }, 1000);
+}
+function spawnStar() {
+  if (!gameRunning) return;
+  const box = document.getElementById('gameBox');
+  const id = 'star' + (starId++);
+  const left = 10 + Math.random() * 75;
+  const emoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+  const btn = document.createElement('button');
+  btn.className = 'falling-star';
+  btn.id = id;
+  btn.textContent = emoji;
+  btn.style.left = left + '%';
+  btn.style.animation = 'fall 2.1s linear forwards';
+  btn.onclick = () => catchStar(btn);
+  box.appendChild(btn);
+  setTimeout(() => { if (btn.parentNode) btn.remove(); }, 2200);
+}
+function catchStar(btn) {
+  gameScore++;
+  document.getElementById('gameScore').textContent = 'Score: ' + gameScore;
+  btn.style.transition = 'all 0.15s ease-out';
+  btn.style.opacity = '0';
+  btn.style.transform = 'scale(1.8)';
+  btn.onclick = null;
+  setTimeout(() => { if (btn.parentNode) btn.remove(); }, 150);
+}
+function endGame() {
+  gameRunning = false;
+  clearInterval(spawnTimer); clearInterval(tickTimer);
+  document.getElementById('gamePlay').style.display = 'none';
+  document.getElementById('gameOver').style.display = 'flex';
+  document.getElementById('finalScore').textContent = `Time's up! You caught ${gameScore} stars ⭐`;
+}
+
+/* ---------- design (spray paint) ---------- */
+let designReady = false, canvas, ctx, drawing = false, sprayColor = '#3A0CA3', spraySize = 6;
+let designMode = 'canvas';
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function drawPhoneShape() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const pw = 130, ph = 240;
+  const px = (w - pw) / 2, py = (h - ph) / 2;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#D9D9D9';
+  roundRectPath(ctx, px, py, pw, ph, 26);
+  ctx.fill();
+  // little notch and home button so it reads as a phone
+  ctx.fillStyle = '#BFBFBF';
+  ctx.fillRect(px + pw / 2 - 16, py + 10, 32, 6);
+  ctx.beginPath();
+  ctx.arc(px + pw / 2, py + ph - 16, 8, 0, Math.PI * 2);
+  ctx.fill();
+}
+function setDesignMode(mode) {
+  designMode = mode;
+  document.getElementById('modeCanvasBtn').style.background = mode === 'canvas' ? '#3A0CA3' : '#CCCCCC';
+  document.getElementById('modeCanvasBtn').style.color = mode === 'canvas' ? 'white' : '#3A0CA3';
+  document.getElementById('modePhoneBtn').style.background = mode === 'phone' ? '#3A0CA3' : '#CCCCCC';
+  document.getElementById('modePhoneBtn').style.color = mode === 'phone' ? 'white' : '#3A0CA3';
+  if (mode === 'canvas') {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  } else {
+    drawPhoneShape();
+    ctx.globalCompositeOperation = 'source-atop';
+  }
+}
+
+const COLORS = ['#3A0CA3','#FF5D8F','#4CC9F0','#43D19E','#FFC93C','#FF8A3D','#000000'];
+function setupCanvas() {
+  designReady = true;
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+  canvas.width = canvas.clientWidth * 2;
+  canvas.height = canvas.clientHeight * 2;
+  ctx.scale(2, 2);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+  const swatchContainer = document.getElementById('swatches');
+  COLORS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.style.background = c;
+    b.style.outline = c === sprayColor ? '3px solid #3A0CA3' : 'none';
+    b.style.outlineOffset = '2px';
+    b.onclick = () => {
+      sprayColor = c;
+      document.querySelectorAll('.swatch').forEach(s => s.style.outline = 'none');
+      b.style.outline = '3px solid #3A0CA3';
+      b.style.outlineOffset = '2px';
+    };
+    swatchContainer.appendChild(b);
+  });
+
+  document.getElementById('sizeSlider').addEventListener('input', (e) => {
+    spraySize = Number(e.target.value);
+  });
+
+  canvas.addEventListener('mousedown', startDraw);
+  canvas.addEventListener('mousemove', doDraw);
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+  canvas.addEventListener('touchstart', (e) => { startDraw(e); }, { passive: false });
+  canvas.addEventListener('touchmove', (e) => { doDraw(e); }, { passive: false });
+  canvas.addEventListener('touchend', () => drawing = false);
+}
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const point = e.touches ? e.touches[0] : e;
+  return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+}
+function sprayAt(x, y) {
+  const density = spraySize * 4;
+  for (let i = 0; i < density; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = Math.random() * spraySize;
+    const dx = Math.cos(angle) * radius;
+    const dy = Math.sin(angle) * radius;
+    ctx.fillStyle = sprayColor;
+    ctx.globalAlpha = 0.4 + Math.random() * 0.3;
+    ctx.beginPath();
+    ctx.arc(x + dx, y + dy, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function startDraw(e) {
+  e.preventDefault();
+  drawing = true;
+  const { x, y } = getPos(e);
+  sprayAt(x, y);
+}
+function doDraw(e) {
+  if (!drawing) return;
+  e.preventDefault();
+  const { x, y } = getPos(e);
+  sprayAt(x, y);
+}
+function clearCanvas() {
+  if (designMode === 'phone') {
+    drawPhoneShape();
+    ctx.globalCompositeOperation = 'source-atop';
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  }
+}
+
+/* ---------- Tic Tac Toe ---------- */
+let tttCells = [], tttTurn = 'X', tttOver = false;
+function startTTT() {
+  tttCells = Array(9).fill(null);
+  tttTurn = 'X';
+  tttOver = false;
+  document.getElementById('tttStatus').textContent = "Player X's turn";
+  const board = document.getElementById('tttBoard');
+  board.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'ttt-cell';
+    btn.onclick = () => tttPlay(i, btn);
+    board.appendChild(btn);
+  }
+}
+const TTT_WINS = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tttPlay(i, btn) {
+  if (tttOver || tttCells[i]) return;
+  tttCells[i] = tttTurn;
+  btn.textContent = tttTurn;
+  btn.style.color = tttTurn === 'X' ? '#FF5D8F' : '#4CC9F0';
+  const win = TTT_WINS.find(w => w.every(idx => tttCells[idx] === tttTurn));
+  if (win) {
+    tttOver = true;
+    document.getElementById('tttStatus').textContent = `Player ${tttTurn} wins! 🎉`;
+    return;
+  }
+  if (tttCells.every(c => c)) {
+    tttOver = true;
+    document.getElementById('tttStatus').textContent = "It's a tie!";
+    return;
+  }
+  tttTurn = tttTurn === 'X' ? 'O' : 'X';
+  document.getElementById('tttStatus').textContent = `Player ${tttTurn}'s turn`;
+}
+
+/* ---------- Memory Match ---------- */
+let memoryCards = [], memoryFlipped = [], memoryMatched = 0, memoryLock = false;
+const MEMORY_EMOJIS = ['🐶','🐱','🐸','🐵','🦋','🐳','🌈','🍉'];
+function startMemory() {
+  const pairs = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS];
+  for (let i = pairs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+  memoryCards = pairs;
+  memoryFlipped = [];
+  memoryMatched = 0;
+  memoryLock = false;
+  document.getElementById('memoryStatus').textContent = 'Find all the pairs!';
+  const grid = document.getElementById('memoryGrid');
+  grid.innerHTML = '';
+  memoryCards.forEach((emoji, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'memory-card';
+    btn.dataset.index = i;
+    btn.onclick = () => flipMemory(i, btn);
+    grid.appendChild(btn);
+  });
+}
+function flipMemory(i, btn) {
+  if (memoryLock || btn.classList.contains('matched') || btn.classList.contains('flipped')) return;
+  btn.classList.add('flipped');
+  btn.textContent = memoryCards[i];
+  memoryFlipped.push({ i, btn });
+  if (memoryFlipped.length === 2) {
+    memoryLock = true;
+    const [a, b] = memoryFlipped;
+    if (memoryCards[a.i] === memoryCards[b.i]) {
+      a.btn.classList.add('matched');
+      b.btn.classList.add('matched');
+      memoryMatched++;
+      memoryFlipped = [];
+      memoryLock = false;
+      if (memoryMatched === MEMORY_EMOJIS.length) {
+        document.getElementById('memoryStatus').textContent = 'You found them all! 🎉';
+      }
+    } else {
+      setTimeout(() => {
+        a.btn.classList.remove('flipped');
+        b.btn.classList.remove('flipped');
+        a.btn.textContent = '';
+        b.btn.textContent = '';
+        memoryFlipped = [];
+        memoryLock = false;
+      }, 500);
+    }
+  }
+}
+
+/* ---------- Snake ---------- */
+let snakeTimer, snakeBody, snakeDir, snakeNextDir, snakeFood, snakeScore, snakeAlive;
+const SNAKE_SIZE = 12, SNAKE_COLS = 20, SNAKE_ROWS = 20;
+function startSnake() {
+  clearInterval(snakeTimer);
+  snakeBody = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  snakeDir = { x: 1, y: 0 };
+  snakeNextDir = { x: 1, y: 0 };
+  snakeScore = 0;
+  snakeAlive = true;
+  placeSnakeFood();
+  document.getElementById('snakeStatus').textContent = 'Score: 0';
+  snakeTimer = setInterval(snakeTick, 120);
+  drawSnake();
+}
+function placeSnakeFood() {
+  snakeFood = { x: Math.floor(Math.random() * SNAKE_COLS), y: Math.floor(Math.random() * SNAKE_ROWS) };
+}
+function setSnakeDir(dx, dy) {
+  if (snakeDir.x === -dx && snakeDir.y === -dy) return;
+  snakeNextDir = { x: dx, y: dy };
+}
+function snakeTick() {
+  if (!snakeAlive) return;
+  snakeDir = snakeNextDir;
+  const head = { x: snakeBody[0].x + snakeDir.x, y: snakeBody[0].y + snakeDir.y };
+  if (head.x < 0 || head.y < 0 || head.x >= SNAKE_COLS || head.y >= SNAKE_ROWS ||
+      snakeBody.some(s => s.x === head.x && s.y === head.y)) {
+    snakeAlive = false;
+    clearInterval(snakeTimer);
+    document.getElementById('snakeStatus').textContent = `Game over! Score: ${snakeScore}`;
+    return;
+  }
+  snakeBody.unshift(head);
+  if (head.x === snakeFood.x && head.y === snakeFood.y) {
+    snakeScore++;
+    document.getElementById('snakeStatus').textContent = 'Score: ' + snakeScore;
+    placeSnakeFood();
+  } else {
+    snakeBody.pop();
+  }
+  drawSnake();
+}
+function drawSnake() {
+  const c = document.getElementById('snakeCanvas');
+  const sctx = c.getContext('2d');
+  sctx.fillStyle = '#1B1033';
+  sctx.fillRect(0, 0, c.width, c.height);
+  sctx.fillStyle = '#FF5D8F';
+  sctx.fillRect(snakeFood.x * SNAKE_SIZE, snakeFood.y * SNAKE_SIZE, SNAKE_SIZE - 1, SNAKE_SIZE - 1);
+  snakeBody.forEach((seg, i) => {
+    sctx.fillStyle = i === 0 ? '#43D19E' : '#9D4EDD';
+    sctx.fillRect(seg.x * SNAKE_SIZE, seg.y * SNAKE_SIZE, SNAKE_SIZE - 1, SNAKE_SIZE - 1);
+  });
+}
+document.addEventListener('keydown', (e) => {
+  if (currentGameView !== 'snake') return;
+  if (e.key === 'ArrowUp') setSnakeDir(0, -1);
+  if (e.key === 'ArrowDown') setSnakeDir(0, 1);
+  if (e.key === 'ArrowLeft') setSnakeDir(-1, 0);
+  if (e.key === 'ArrowRight') setSnakeDir(1, 0);
+});
+
+/* ---------- Color by Number ---------- */
+const CBN_PATTERN = [
+  [0,0,0,1,1,1,0,0,0],
+  [0,0,1,1,3,1,1,0,0],
+  [0,1,1,3,3,3,1,1,0],
+  [0,0,1,3,3,3,1,0,0],
+  [0,0,0,1,1,1,0,0,0],
+  [0,0,0,0,4,0,0,0,0],
+  [0,0,2,0,4,0,2,0,0],
+  [0,2,2,0,4,0,2,2,0],
+  [0,0,0,0,4,0,0,0,0],
+];
+const CBN_COLORS = { 1: '#FF5D8F', 2: '#43D19E', 3: '#FFC93C', 4: '#C08552' };
+let cbnSelected = 1, cbnRemaining = 0;
+function startCBN() {
+  cbnSelected = 1;
+  cbnRemaining = CBN_PATTERN.flat().filter(n => n !== 0).length;
+  document.getElementById('cbnStatus').textContent = 'Pick a color, then tap matching numbers!';
+  const swatches = document.getElementById('cbnSwatches');
+  swatches.innerHTML = '';
+  Object.entries(CBN_COLORS).forEach(([num, color]) => {
+    const b = document.createElement('button');
+    b.className = 'cbn-swatch' + (Number(num) === cbnSelected ? ' selected' : '');
+    b.style.background = color;
+    b.textContent = num;
+    b.onclick = () => {
+      cbnSelected = Number(num);
+      document.querySelectorAll('.cbn-swatch').forEach(s => s.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    swatches.appendChild(b);
+  });
+  const grid = document.getElementById('cbnGrid');
+  grid.innerHTML = '';
+  CBN_PATTERN.forEach((row, r) => {
+    row.forEach((num, c) => {
+      const cell = document.createElement('button');
+      if (num === 0) {
+        cell.className = 'cbn-cell bg';
+      } else {
+        cell.className = 'cbn-cell';
+        cell.textContent = num;
+        cell.onclick = () => {
+          if (cbnSelected === num && cell.dataset.done !== 'true') {
+            cell.style.background = CBN_COLORS[num];
+            cell.textContent = '';
+            cell.dataset.done = 'true';
+            cbnRemaining--;
+            if (cbnRemaining === 0) {
+              document.getElementById('cbnStatus').textContent = 'You finished the picture! 🎉';
+            }
+          }
+        };
+      }
+      grid.appendChild(cell);
+    });
+  });
+}
+
+/* ---------- Runner Rush ---------- */
+let runnerTimer, runnerLane, runnerObstacles, runnerScore, runnerAlive, runnerSpeed, runnerFrame;
+const RUNNER_LANES = 3, RUNNER_LANE_W = 80, RUNNER_H = 320, RUNNER_PLAYER_Y = 260;
+function startRunner() {
+  clearInterval(runnerTimer);
+  runnerLane = 1;
+  runnerObstacles = [];
+  runnerScore = 0;
+  runnerAlive = true;
+  runnerSpeed = 4;
+  runnerFrame = 0;
+  document.getElementById('runnerStatus').textContent = 'Score: 0';
+  runnerTimer = setInterval(runnerTick, 30);
+  drawRunner();
+}
+function moveRunner(dir) {
+  runnerLane = Math.max(0, Math.min(RUNNER_LANES - 1, runnerLane + dir));
+}
+function runnerTick() {
+  if (!runnerAlive) return;
+  runnerFrame++;
+  if (runnerFrame % 35 === 0) {
+    const lane = Math.floor(Math.random() * RUNNER_LANES);
+    runnerObstacles.push({ lane, y: -20 });
+    runnerSpeed = 4 + runnerScore * 0.08;
+  }
+  runnerObstacles.forEach(o => (o.y += runnerSpeed));
+  const passed = runnerObstacles.filter(o => o.y > RUNNER_PLAYER_Y + 24);
+  if (passed.length) {
+    runnerScore += passed.length;
+    document.getElementById('runnerStatus').textContent = 'Score: ' + runnerScore;
+  }
+  runnerObstacles = runnerObstacles.filter(o => o.y <= RUNNER_PLAYER_Y + 24);
+  const hit = runnerObstacles.some(o => o.lane === runnerLane && o.y >= RUNNER_PLAYER_Y - 10 && o.y <= RUNNER_PLAYER_Y + 30);
+  if (hit) {
+    runnerAlive = false;
+    clearInterval(runnerTimer);
+    document.getElementById('runnerStatus').textContent = `Game over! Score: ${runnerScore}`;
+    return;
+  }
+  drawRunner();
+}
+function drawRunner() {
+  const c = document.getElementById('runnerCanvas');
+  const rctx = c.getContext('2d');
+  rctx.fillStyle = '#2B1B4D';
+  rctx.fillRect(0, 0, c.width, c.height);
+  rctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  for (let i = 1; i < RUNNER_LANES; i++) {
+    rctx.beginPath();
+    rctx.moveTo(i * RUNNER_LANE_W, 0);
+    rctx.lineTo(i * RUNNER_LANE_W, RUNNER_H);
+    rctx.stroke();
+  }
+  runnerObstacles.forEach(o => {
+    rctx.fillStyle = '#FF5D8F';
+    rctx.fillRect(o.lane * RUNNER_LANE_W + 18, o.y, RUNNER_LANE_W - 36, 20);
+  });
+  rctx.fillStyle = '#FFC93C';
+  rctx.fillRect(runnerLane * RUNNER_LANE_W + 20, RUNNER_PLAYER_Y, RUNNER_LANE_W - 40, 24);
+}
+document.addEventListener('keydown', (e) => {
+  if (currentGameView !== 'runner') return;
+  if (e.key === 'ArrowLeft') moveRunner(-1);
+  if (e.key === 'ArrowRight') moveRunner(1);
+});
+
+/* ---------- Math Dash ---------- */
+let mathTimer, mathScore = 0, mathTimeLeft = 30, mathAnswer = 0, mathLocked = false;
+function startMath() {
+  clearInterval(mathTimer);
+  mathScore = 0;
+  mathTimeLeft = 30;
+  mathLocked = false;
+  document.getElementById('mathIntro').style.display = 'none';
+  document.getElementById('mathOver').style.display = 'none';
+  document.getElementById('mathPlay').style.display = 'flex';
+  document.getElementById('mathScore').textContent = 'Score: 0';
+  document.getElementById('mathTime').textContent = 'Time: 30s';
+  newMathProblem();
+  mathTimer = setInterval(() => {
+    mathTimeLeft--;
+    document.getElementById('mathTime').textContent = `Time: ${mathTimeLeft}s`;
+    if (mathTimeLeft <= 0) endMath();
+  }, 1000);
+}
+function newMathProblem() {
+  const ops = ['+', '-', '×'];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  let a, b, answer;
+  if (op === '+') { a = Math.floor(Math.random() * 40) + 1; b = Math.floor(Math.random() * 40) + 1; answer = a + b; }
+  else if (op === '-') { a = Math.floor(Math.random() * 40) + 10; b = Math.floor(Math.random() * a); answer = a - b; }
+  else { a = Math.floor(Math.random() * 10) + 1; b = Math.floor(Math.random() * 10) + 1; answer = a * b; }
+  mathAnswer = answer;
+  document.getElementById('mathProblem').textContent = `${a} ${op} ${b} = ?`;
+  const options = new Set([answer]);
+  while (options.size < 4) {
+    const offset = Math.floor(Math.random() * 9) - 4;
+    const fake = answer + offset;
+    if (fake !== answer && fake >= 0) options.add(fake);
+  }
+  const arr = [...options];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  const optsDiv = document.getElementById('mathOptions');
+  optsDiv.innerHTML = '';
+  arr.forEach(val => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = val;
+    btn.onclick = () => pickMath(val, btn);
+    optsDiv.appendChild(btn);
+  });
+  mathLocked = false;
+}
+function pickMath(val, btn) {
+  if (mathLocked) return;
+  mathLocked = true;
+  const allBtns = document.querySelectorAll('#mathOptions .option');
+  allBtns.forEach(b => {
+    if (Number(b.textContent) === mathAnswer) { b.style.background = '#43D19E'; b.style.color = 'white'; }
+    else if (b === btn) { b.style.background = '#FF5D8F'; b.style.color = 'white'; }
+  });
+  if (val === mathAnswer) {
+    mathScore++;
+    document.getElementById('mathScore').textContent = 'Score: ' + mathScore;
+  }
+  setTimeout(() => { if (mathTimeLeft > 0) newMathProblem(); }, 500);
+}
+function endMath() {
+  clearInterval(mathTimer);
+  document.getElementById('mathPlay').style.display = 'none';
+  document.getElementById('mathOver').style.display = 'flex';
+  document.getElementById('mathFinal').textContent = `Time's up! You solved ${mathScore} problems!`;
+}
+
+/* ---------- Word Builder ---------- */
+const WORD_LIST = [
+  { word: 'PLANET', hint: 'Space: Earth is one of these that orbits the Sun' },
+  { word: 'OXYGEN', hint: 'Science: the gas humans need to breathe' },
+  { word: 'ELEPHANT', hint: 'Animals: the biggest land animal on Earth' },
+  { word: 'VOLCANO', hint: 'Geography: a mountain that can erupt with lava' },
+  { word: 'RAINBOW', hint: 'Nature: appears in the sky after rain, made of colors' },
+  { word: 'GALAXY', hint: 'Space: a huge group of stars, like the Milky Way' },
+  { word: 'DINOSAUR', hint: 'History: giant reptiles that lived millions of years ago' },
+  { word: 'MAGNET', hint: 'Science: an object that pulls metal toward it' },
+];
+let wordIdx = 0, wordScore = 0, wordOrder = [];
+function scramble(word) {
+  let arr = word.split('');
+  let scrambled;
+  do {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    scrambled = arr.join('');
+  } while (scrambled === word);
+  return scrambled;
+}
+function startWord() {
+  wordOrder = [...Array(WORD_LIST.length).keys()];
+  for (let i = wordOrder.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [wordOrder[i], wordOrder[j]] = [wordOrder[j], wordOrder[i]];
+  }
+  wordIdx = 0;
+  wordScore = 0;
+  showWord();
+}
+function showWord() {
+  document.getElementById('wordFeedback').textContent = '';
+  document.getElementById('wordInput').value = '';
+  if (wordIdx >= WORD_LIST.length) {
+    document.getElementById('wordProgress').textContent = `All done! Score: ${wordScore} / ${WORD_LIST.length}`;
+    document.getElementById('wordHint').textContent = '';
+    document.getElementById('wordScrambled').textContent = '🎉';
+    return;
+  }
+  const entry = WORD_LIST[wordOrder[wordIdx]];
+  document.getElementById('wordProgress').textContent = `Word ${wordIdx + 1} of ${WORD_LIST.length} — Score: ${wordScore}`;
+  document.getElementById('wordHint').textContent = entry.hint;
+  document.getElementById('wordScrambled').textContent = scramble(entry.word);
+}
+function checkWord() {
+  if (wordIdx >= WORD_LIST.length) return;
+  const entry = WORD_LIST[wordOrder[wordIdx]];
+  const guess = document.getElementById('wordInput').value.trim().toUpperCase();
+  const fb = document.getElementById('wordFeedback');
+  if (guess === entry.word) {
+    wordScore++;
+    fb.style.color = '#43D19E';
+    fb.textContent = 'Correct! 🎉';
+    setTimeout(() => { wordIdx++; showWord(); }, 900);
+  } else {
+    fb.style.color = '#FF5D8F';
+    fb.textContent = 'Not quite, try again!';
+  }
+}
+</script>
+</body>
+</html>
